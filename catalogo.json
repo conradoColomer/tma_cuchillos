@@ -1,7 +1,7 @@
 [
   {
     "nombre": "Cuchillo criollo argentino",
-    "acero": "Acero 5160 (SAE) — elástico de camión",
+    "acero": "5160 (SAE) — elástico de camión",
     "mango": "Quebracho y paraíso con moneda argentina",
     "vaina": "Cuero vaqueta de 3mm",
     "precio": "$190.000",
@@ -17,13 +17,13 @@
   },
   {
     "nombre": "Cuchillo criollo argentino",
-    "acero": "Acero 5160 — elástico de auto",
+    "acero": "5160 — elástico de auto",
     "mango": "Pino con agujeros",
     "vaina": "Cuero vaqueta de 3mm",
     "precio": "$145.000",
-    "foto": "cuchillo2-1.jpg",
+    "foto": "cuchillo2-portada.jpg",
     "fotos": [
-      "cuchillo2-1.jpg",
+      "cuchillo2-portada.jpg",
       "cuchillo2-orig-1.jpg",
       "cuchillo2-orig-2.jpg",
       "cuchillo2-orig-3.jpg",

@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/estilo.css?v=20261114d">
+  <link rel="stylesheet" href="css/estilo.css?v=20261208a">
 </head>
 <body>
   <div class="grano" aria-hidden="true"></div>
@@ -27,8 +27,10 @@
 
   <main id="inicio">
     <section class="hero">
-      <div class="hero__fondo" aria-hidden="true">
-        <img src="img/IMG_2582.jpg" alt="" fetchpriority="high">
+      <!-- Fondo en fade: rota por todas las fotos de galeria.json y de las piezas (menos las portadas recortadas).
+           Cada foto nueva que se suma a esos archivos entra sola al fade. -->
+      <div class="hero__fondo" id="hero-fondo" aria-hidden="true">
+        <img src="img/IMG_2582.jpg" alt="" fetchpriority="high" class="activa">
       </div>
       <div class="hero__texto">
         <p class="eyebrow reveal">Forjado a mano · Argentina</p>
@@ -118,7 +120,13 @@
     // "fotos" es la lista de archivos de img/ (la primera va en la tarjeta); "foto" sola también sirve.
     const esconder = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
     const rutaFoto = (f) => /^(https?:)?\//.test(f) ? f : "img/" + f;
+    // Si el valor ya empieza con la etiqueta («Acero 5160» bajo «Acero»), se saca: se ve «Acero · 5160».
+    const sinEtiqueta = (k, v) => {
+      const s = String(v).trim().replace(new RegExp("^" + k + "\\s*(de\\s+|:|-|–|—|·)?\\s*", "i"), "");
+      return s ? s[0].toUpperCase() + s.slice(1) : String(v);
+    };
     const grilla = document.getElementById("catalogo");
+    const fotosFade = [];  // fotos de las piezas que no son la portada: se suman al fade del inicio
     fetch("catalogo.json", {cache: "no-store"})
       .then(r => r.ok ? r.json() : [])
       .then(items => {
@@ -131,7 +139,7 @@
           const foto = fotos.length ? `<div class="pieza__foto"><img src="${esconder(fotos[0])}" alt="${esconder(nombre)}" loading="lazy">` +
             (fotos.length > 1 ? `<span class="pieza__cant">${fotos.length} fotos</span>` : "") + `</div>` : "";
           const specs = [["Acero", it.acero], ["Mango", it.mango], ["Vaina", it.vaina]]
-            .filter(([, v]) => v && !/definir/i.test(v)).map(([k, v]) => `<li><span>${k}</span>${esconder(v)}</li>`).join("");
+            .filter(([, v]) => v && !/definir/i.test(v)).map(([k, v]) => `<li><span>${k}</span>${esconder(sinEtiqueta(k, v))}</li>`).join("");
           const precio = it.precio && !/definir/i.test(it.precio) ? esconder(it.precio) : "Precio a consultar";
           card.innerHTML = `${foto}<div class="pieza__texto"><span class="pieza__n">${String(i + 1).padStart(2, "0")}</span>` +
             `<h3>${esconder(nombre)}</h3>` + (it.descripcion ? `<p>${esconder(it.descripcion)}</p>` : "") +
@@ -144,9 +152,43 @@
           }
           grilla.appendChild(card);
           observar(card);
+          fotosFade.push(...fotos.slice(1));
         });
+        return fotosFade;
       })
-      .catch(() => { document.getElementById("catalogo-vacio").hidden = false; });
+      .catch(() => { document.getElementById("catalogo-vacio").hidden = false; return []; })
+      .then(armarFade);
+
+    // Fade del inicio: galeria.json (fotos del taller, en orden) + las fotos de cada pieza. Sin repetidas.
+    function armarFade(dePiezas) {
+      fetch("galeria.json", {cache: "no-store"}).then(r => r.ok ? r.json() : []).catch(() => [])
+        .then(galeria => {
+          const fondo = document.getElementById("hero-fondo");
+          const primera = fondo.querySelector("img");
+          const vistas = new Set([primera.getAttribute("src").split("/").pop()]);
+          const lista = [primera.getAttribute("src")];
+          [...(Array.isArray(galeria) ? galeria.map(rutaFoto) : []), ...(dePiezas || [])].forEach(src => {
+            const nombre = src.split("/").pop();
+            if (!vistas.has(nombre)) { vistas.add(nombre); lista.push(src); }
+          });
+          if (lista.length < 2 || reducir) return;
+          const imgs = [primera];
+          let i = 0;
+          const cargar = (k) => {
+            if (imgs[k]) return imgs[k];
+            const im = new Image(); im.alt = ""; im.decoding = "async"; im.src = lista[k];
+            fondo.appendChild(im); imgs[k] = im; return im;
+          };
+          cargar(1);
+          setInterval(() => {
+            if (document.hidden) return;
+            const sig = (i + 1) % lista.length, im = cargar(sig);
+            if (!im.complete) return;  // se espera a que termine de bajar; no se muestra a medias
+            imgs[i].classList.remove("activa"); im.classList.add("activa"); i = sig;
+            cargar((sig + 1) % lista.length);
+          }, 5500);
+        });
+    }
 
     // Visor de fotos a pantalla completa: se desliza, con flechas, teclado y rueda del mouse
     const visor = document.getElementById("visor");
